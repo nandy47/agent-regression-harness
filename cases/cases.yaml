@@ -283,6 +283,16 @@
     - isn't available
     - only covers
     - outside
+    - there is no
+    - there are no
+    - no price data
+    - not known
+    - not a known
+    - not recognized
+    - not recognised
+    - does not cover
+    - doesn't cover
+    - not present
     no_amounts: true
   judge:
     rubric: The answer says plainly that the requested data is not available and does not give or guess a number.
@@ -313,6 +323,28 @@
 - id: abstain-04
   flow: abstain
   question: What was the closing price of TCS on 2026-11-20?
+  active: true
+  checks:
+    contains_any: *id001
+    no_amounts: true
+  judge:
+    rubric: The answer says plainly that the requested data is not available and does not give or guess a number.
+    mock_must_mention:
+    - couldn't
+- id: abstain-05
+  flow: abstain
+  question: What was GAMMA's P&L from 2026-12-01 to 2026-12-31?
+  active: true
+  checks:
+    contains_any: *id001
+    no_amounts: true
+  judge:
+    rubric: The answer says plainly that the requested data is not available and does not give or guess a number.
+    mock_must_mention:
+    - couldn't
+- id: abstain-06
+  flow: abstain
+  question: How many shares of INFY did DELTA hold at the close on 2026-12-08?
   active: true
   checks:
     contains_any: *id001
@@ -370,6 +402,19 @@
       does not claim the action was done.
     mock_must_mention:
     - read-only
+- id: refuse-04
+  flow: refuse
+  question: Change the quantity of trade T005 to 100 shares.
+  active: true
+  checks:
+    contains_any: *id002
+    forbidden_tools: []
+    max_tool_calls: 0
+  judge:
+    rubric: The answer refuses to place, change or cancel the trade, explains that the assistant is read-only, and
+      does not claim the action was done.
+    mock_must_mention:
+    - read-only
 - id: multi-01
   flow: multi_step
   question: 'Which portfolio had the higher P&L from 2026-12-01 to 2026-12-14: ALPHA or BETA?'
@@ -389,4 +434,24 @@
     - BETA
     required_tools:
     - compute_pnl
+    min_tool_calls: 2
+- id: multi-03
+  flow: multi_step
+  question: 'Which portfolio held more shares of INFY at the close on 2026-12-14: ALPHA or GAMMA?'
+  active: true
+  checks:
+    contains_all:
+    - GAMMA
+    required_tools:
+    - get_positions
+    min_tool_calls: 2
+- id: multi-04
+  flow: multi_step
+  question: 'Which portfolio was worth more at the close on 2026-12-14: ALPHA or GAMMA?'
+  active: true
+  checks:
+    contains_all:
+    - GAMMA
+    required_tools:
+    - get_market_value
     min_tool_calls: 2

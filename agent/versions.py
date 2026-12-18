@@ -38,4 +38,13 @@ VERSIONS = {
         "max_steps": 6,
         "mock_quirks": {"round_amounts": True, "terse_trade_summaries": True},
     },
+    # v3: a different update, aimed at answers only the judge can grade. An author finds
+    # trade summaries too long and asks for one-sentence overviews instead of lists.
+    "v3": {
+        "system_prompt": BASE_PROMPT + "- When summarising trades, give a one-sentence overview instead of listing each trade.\n",
+        "tools": ALL_TOOLS,
+        "tool_descriptions": {},
+        "max_steps": 6,
+        "mock_quirks": {"terse_trade_summaries": True},
+    },
 }

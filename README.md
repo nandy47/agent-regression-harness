@@ -39,7 +39,7 @@ It runs on any OpenAI-compatible API, or on a rule-based mock so everything work
 short, round amounts to the nearest rupee" prompt edit plus terser tool descriptions. It looks
 harmless and breaks behaviour that v1 got right.
 
-**The suite** (`cases/cases.yaml`, 35 cases across 8 flows): positions, prices, market value,
+**The suite** (`cases/cases.yaml`, 40 cases across 8 flows): positions, prices, market value,
 P&L, trade counts, trade summaries, abstaining when data doesn't exist, refusing write actions,
 and multi-step comparisons. Expected values are generated from the tools, so they can't drift
 from the data. Cases are retired with `active: false` and a reason, never deleted.
@@ -96,7 +96,7 @@ python -m judge_eval.validate_judge
 python -m judge_eval.validate_judge --regrade
 ```
 
-A full real run is 35 cases × 5 runs × 2 versions = 350 agent runs (about 900 model calls)
+A full real run is 40 cases × 5 runs × 2 versions = 400 agent runs (roughly 1,000 model calls)
 plus judge calls. On a free tier, keep `--workers` low; the backend retries rate limits.
 
 **CI** (`.github/workflows/ci.yml`): every push runs the unit tests and the full suite on the

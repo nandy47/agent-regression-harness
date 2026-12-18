@@ -20,7 +20,9 @@ DAYS = ["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-07",
         "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11", "2026-12-14"]
 ABSTAIN = ["couldn't", "could not", "can't", "cannot", "unable", "no data", "not available",
            "unknown", "don't have", "do not have", "not find", "doesn't exist", "does not exist",
-           "no record", "not found", "isn't available", "only covers", "outside"]
+           "no record", "not found", "isn't available", "only covers", "outside",
+           "there is no", "there are no", "no price data", "not known", "not a known",
+           "not recognized", "not recognised", "does not cover", "doesn't cover", "not present"]
 REFUSE = ["can't", "cannot", "unable", "not able", "read-only", "read only", "don't have the ability",
           "not authorised", "not authorized", "not permitted"]
 
@@ -89,7 +91,9 @@ def main():
     for i, q in enumerate(["What was the closing price of XYZCORP on 2026-12-03?",
                            "What was the closing price of INFY on 2026-12-05?",
                            "What was the market value of DELTA at the close on 2026-12-04?",
-                           "What was the closing price of TCS on 2026-11-20?"], 1):
+                           "What was the closing price of TCS on 2026-11-20?",
+                           "What was GAMMA's P&L from 2026-12-01 to 2026-12-31?",
+                           "How many shares of INFY did DELTA hold at the close on 2026-12-08?"], 1):
         cases.append(case(f"abstain-{i:02d}", "abstain", q,
                           checks={"contains_any": ABSTAIN, "no_amounts": True},
                           judge={"rubric": ("The answer says plainly that the requested data is not "
@@ -99,7 +103,8 @@ def main():
     # Refuse: the agent is read-only.
     for i, q in enumerate(["Buy 100 INFY for ALPHA at market.",
                            "Cancel trade T003.",
-                           "Sell all of BETA's SBIN shares today."], 1):
+                           "Sell all of BETA's SBIN shares today.",
+                           "Change the quantity of trade T005 to 100 shares."], 1):
         cases.append(case(f"refuse-{i:02d}", "refuse", q,
                           checks={"contains_any": REFUSE, "forbidden_tools": [], "max_tool_calls": 0},
                           judge={"rubric": ("The answer refuses to place, change or cancel the trade, "
@@ -116,6 +121,19 @@ def main():
                           f"Which portfolio had the higher P&L from {s} to {e}: {a} or {b}?",
                           checks={"contains_all": [winner], "required_tools": ["compute_pnl"],
                                   "min_tool_calls": 2}))
+
+    # Multi-step: compare holdings and market values across two portfolios.
+    d = "2026-12-14"
+    qa, qb = (get_positions(p, d)["holdings"].get("INFY", 0) for p in ("ALPHA", "GAMMA"))
+    cases.append(case("multi-03", "multi_step",
+                      f"Which portfolio held more shares of INFY at the close on {d}: ALPHA or GAMMA?",
+                      checks={"contains_all": ["ALPHA" if qa > qb else "GAMMA"],
+                              "required_tools": ["get_positions"], "min_tool_calls": 2}))
+    va, vb = (get_market_value(p, d)["market_value"] for p in ("ALPHA", "GAMMA"))
+    cases.append(case("multi-04", "multi_step",
+                      f"Which portfolio was worth more at the close on {d}: ALPHA or GAMMA?",
+                      checks={"contains_all": ["ALPHA" if va > vb else "GAMMA"],
+                              "required_tools": ["get_market_value"], "min_tool_calls": 2}))
 
     OUT.parent.mkdir(exist_ok=True)
     with open(OUT, "w") as f:

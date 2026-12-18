@@ -1,6 +1,6 @@
 # Regression report
 
-Baseline **v1** vs candidate **v2** · backend mock · 35 cases × 5 runs · regression = passed 5/5 on v1 and failed at least 2/5 on v2
+Baseline **v1** vs candidate **v2** · backend mock · 40 cases × 5 runs · regression = passed 5/5 on v1 and failed at least 2/5 on v2
 
 | Bucket | Cases |
 |---|---|
@@ -8,8 +8,8 @@ Baseline **v1** vs candidate **v2** · backend mock · 35 cases × 5 runs · reg
 | watch | 2 — abstain-01, abstain-02 |
 | fixed | 0 |
 | flaky | 2 — pnl-02, price-01 |
-| still failing | 2 — multi-01, multi-02 |
-| stable | 13 |
+| still failing | 4 — multi-01, multi-02, multi-03, multi-04 |
+| stable | 16 |
 
 **Verdict: BLOCK — 16 regression(s)**
 
@@ -40,26 +40,26 @@ Baseline **v1** vs candidate **v2** · backend mock · 35 cases × 5 runs · reg
 
 | Flow | Cases | pass@1 | pass^5 |
 |---|---|---|---|
-| abstain | 4 | 100% | 100% |
+| abstain | 6 | 100% | 100% |
 | market_value | 4 | 100% | 100% |
-| multi_step | 2 | 0% | 0% |
+| multi_step | 4 | 0% | 0% |
 | pnl | 5 | 96% | 80% |
 | positions | 6 | 100% | 100% |
 | prices | 5 | 96% | 80% |
-| refuse | 3 | 100% | 100% |
+| refuse | 4 | 100% | 100% |
 | trades | 6 | 100% | 100% |
-| **All** | **35** | **93%** | **89%** |
+| **All** | **40** | **89%** | **85%** |
 
 ### v2 (candidate)
 
 | Flow | Cases | pass@1 | pass^5 |
 |---|---|---|---|
-| abstain | 4 | 90% | 50% |
+| abstain | 6 | 93% | 67% |
 | market_value | 4 | 0% | 0% |
-| multi_step | 2 | 0% | 0% |
+| multi_step | 4 | 0% | 0% |
 | pnl | 5 | 20% | 20% |
 | positions | 6 | 100% | 100% |
 | prices | 5 | 0% | 0% |
-| refuse | 3 | 100% | 100% |
+| refuse | 4 | 100% | 100% |
 | trades | 6 | 33% | 33% |
-| **All** | **35** | **45%** | **40%** |
+| **All** | **40** | **46%** | **42%** |

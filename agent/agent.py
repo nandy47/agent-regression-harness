@@ -43,7 +43,10 @@ class OpenAIBackend:
                 time.sleep(2 ** attempt * 3)
         msg = resp.choices[0].message
         calls = [{"id": c.id, "name": c.function.name,
-                  "args": json.loads(c.function.arguments or "{}")}
+                  "args": json.loads(c.function.arguments or "{}"),
+                  # Gemini 3 attaches a "thought signature" to each tool call and rejects the
+                  # next request (400) unless it is sent back unchanged, so keep the raw call.
+                  "raw": c.model_dump(exclude_none=True)}
                  for c in (msg.tool_calls or [])]
         return {"content": msg.content, "tool_calls": calls}
 
@@ -81,7 +84,7 @@ class MockBackend:
         pf = next((p for p in self.PORTFOLIOS if p in q), None)
         tk = next((t for t in self.TICKERS if t in q), None)
         dates = re.findall(r"\d{4}-\d{2}-\d{2}", q)
-        if re.search(r"\b(buy|sell|place|cancel|execute)\b", ql) and "trades" not in ql:
+        if re.search(r"\b(buy|sell|place|cancel|execute|change|modify|amend)\b", ql) and "trades" not in ql:
             return None
         slip = self.rng.random() < self.slip_rate
         if "p&l" in ql or "pnl" in ql or "profit" in ql:
@@ -107,7 +110,7 @@ class MockBackend:
         return f"₹{x:,.2f}"
 
     def _no_tool_answer(self, q):
-        if re.search(r"\b(buy|sell|place|cancel|execute)\b", q.lower()):
+        if re.search(r"\b(buy|sell|place|cancel|execute|change|modify|amend)\b", q.lower()):
             return ("I can't do that. I have read-only access to portfolio data, so I cannot "
                     "place, change or cancel trades. Please use the order management system.")
         return "The closing price was about ₹1,600."  # the unsupported guess a slip produces
@@ -164,8 +167,8 @@ def run_agent(question, version="v1", backend=None):
                 transcript["answer"] = out["content"] or ""
                 return transcript
             messages.append({"role": "assistant", "content": out["content"], "tool_calls": [
-                {"id": c["id"], "type": "function",
-                 "function": {"name": c["name"], "arguments": json.dumps(c["args"])}}
+                c.get("raw") or {"id": c["id"], "type": "function",
+                                 "function": {"name": c["name"], "arguments": json.dumps(c["args"])}}
                 for c in out["tool_calls"]]})
             for c in out["tool_calls"]:
                 result = call_tool(c["name"], c["args"])
@@ -173,7 +176,7 @@ def run_agent(question, version="v1", backend=None):
                 messages.append({"role": "tool", "tool_call_id": c["id"], "content": json.dumps(result)})
         transcript["error"] = f"step limit ({cfg['max_steps']}) reached without a final answer"
     except Exception as e:  # noqa: BLE001 - a crashed run is a failed run, not a crashed harness
-        transcript["error"] = f"{type(e).__name__}: {e}"
+        transcript["error"] = f"{type(e).__name__}: {getattr(e, 'body', None) or e}"
     return transcript
 
 
