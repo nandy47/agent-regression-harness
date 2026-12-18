@@ -10,17 +10,20 @@ and why.
 
 ## Results
 
-> Fill this in from your real-LLM runs (`reports/v1-openai_vs_v2-openai.md` and
-> `python -m judge_eval.validate_judge`). The mock numbers in `reports/` are a pipeline demo,
-> not results.
+Real runs on Gemini (agent `gemini-3.5-flash-lite`, judge `gemini-3.5-flash`), 40 cases × 5 runs per version.
 
-| | v1 (baseline) | v2 (candidate) |
-|---|---|---|
-| pass@1 | — | — |
-| pass^5 | — | — |
-| Regressions caught (v1 → v2) | | — |
-| False alarms in an A/A rerun of v1 | — | |
-| Judge vs human labels, test split | κ = — (95% CI —), failure recall — | |
+| | Result |
+|---|---|
+| v1 baseline | 99.5% pass@1 (199/200 runs), 97.5% pass^5 (39/40 cases) |
+| v2: "round amounts" prompt update | **Blocked:** 13 regressions (every price, market value and P&L case), plus 1 watch: a rare run that answered a different question with a wrong P&L instead of abstaining |
+| v3: "one-sentence trade summaries" update | **Blocked:** 4 regressions, caught only by the LLM judge (rule-based checks passed them) |
+| A/A rerun of v1 (false-alarm test) | 0 regressions, 0 watch |
+| Judge vs 60 hand labels | Held-out split: 26 runs, 10 human-labelled failures, κ = 1.0, 10/10 failures caught |
+
+What the runs taught:
+- v1's one failure (`tcount-02`) was a one-off malformed answer (`id:null}`), the kind of rare failure pass^5 exists to expose.
+- Phrase-list checks rejected 5 valid abstentions worded in new ways ("not recognized", "does not cover"). They were fixed and the saved runs re-graded with `harness/regrade.py`, without re-running the agent. Phrase lists are brittle; open-ended judgements belong with a validated judge.
+- The judge's perfect score is on clear-cut rubrics. Zero disagreements in 26 runs still allows a true disagreement rate of up to ~12% (rule of three); harder, borderline cases are the next test.
 
 ## How it works
 
