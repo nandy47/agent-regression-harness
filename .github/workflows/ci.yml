@@ -1,0 +1,57 @@
+name: regression
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      real_llm:
+        description: "Also run the suite against the real LLM (uses the LLM_API_KEY secret)"
+        type: boolean
+        default: false
+
+jobs:
+  mock:
+    # Every push: unit tests, then the full suite on the mock backend. No API key needed.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -q
+      - name: Run suite on v1 and v2 (mock)
+        run: |
+          python -m harness.runner --version v1 --k 5
+          python -m harness.runner --version v2 --k 5
+      - name: Gate - v1 must not regress against itself
+        # A rerun of the same version is an A/A test: anything flagged is a false alarm.
+        # On the mock, the 2-of-5 rule false-flags ~0.15 cases per rerun and 3-of-5 none, so CI uses 3.
+        run: |
+          python -m harness.runner --version v1 --k 5 --name v1-mock-rerun
+          python -m harness.report runs/v1-mock.jsonl runs/v1-mock-rerun.jsonl --min-fails 3 --fail-on-regression
+      - name: Report v1 -> v2 (expected to find the planted regressions)
+        run: python -m harness.report runs/v1-mock.jsonl runs/v2-mock.jsonl >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with: { name: mock-reports, path: reports/ }
+
+  real:
+    # Manual only, so the API key is never spent on every push. The key lives in GitHub Secrets.
+    if: github.event_name == 'workflow_dispatch' && inputs.real_llm
+    runs-on: ubuntu-latest
+    env:
+      LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
+      LLM_MODEL: ${{ vars.LLM_MODEL }}
+      JUDGE_MODEL: ${{ vars.JUDGE_MODEL }}
+      LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements.txt
+      - run: |
+          python -m harness.runner --version v1 --k 5 --backend openai --workers 2
+          python -m harness.runner --version v2 --k 5 --backend openai --workers 2
+          python -m harness.report runs/v1-openai.jsonl runs/v2-openai.jsonl >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with: { name: real-runs, path: "runs/\nreports/" }
